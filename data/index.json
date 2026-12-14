@@ -1,0 +1,83 @@
+{
+ "schema": "tzs-qbank/1",
+ "version": "2026.12.14",
+ "builtAt": "2026-12-14T21:33:56+08:00",
+ "subjects": [
+  {
+   "subject": "tax1",
+   "name": "税法（Ⅰ）",
+   "short": "税法一",
+   "file": "tax1.json",
+   "chapters": 12,
+   "units": 748,
+   "containers": 52,
+   "byType": {
+    "single": 537,
+    "multi": 211
+   },
+   "bytes": 1035937,
+   "sha256": "167a6b356be96514"
+  },
+  {
+   "subject": "tax2",
+   "name": "税法（Ⅱ）",
+   "short": "税法二",
+   "file": "tax2.json",
+   "chapters": 10,
+   "units": 654,
+   "containers": 40,
+   "byType": {
+    "single": 442,
+    "multi": 212
+   },
+   "bytes": 554275,
+   "sha256": "66b181fbb0c62b09"
+  },
+  {
+   "subject": "sw",
+   "name": "涉税服务实务",
+   "short": "实务",
+   "file": "sw.json",
+   "chapters": 9,
+   "units": 540,
+   "containers": 0,
+   "byType": {
+    "single": 271,
+    "multi": 209,
+    "subjective": 60
+   },
+   "bytes": 643007,
+   "sha256": "3432628dd0aa72f1"
+  },
+  {
+   "subject": "law",
+   "name": "涉税服务相关法律",
+   "short": "法律",
+   "file": "law.json",
+   "chapters": 18,
+   "units": 548,
+   "containers": 0,
+   "byType": {
+    "single": 314,
+    "multi": 234
+   },
+   "bytes": 715225,
+   "sha256": "a5ae432f7f64f569"
+  },
+  {
+   "subject": "fa",
+   "name": "财务与会计",
+   "short": "财会",
+   "file": "fa.json",
+   "chapters": 19,
+   "units": 654,
+   "containers": 29,
+   "byType": {
+    "single": 442,
+    "multi": 212
+   },
+   "bytes": 929941,
+   "sha256": "32fa83196aac2184"
+  }
+ ]
+}
