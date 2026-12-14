@@ -1,5 +1,5 @@
 /* Service Worker：应用外壳 + 5 个题库包全部预缓存，离线可用 */
-const V = 'tzs-v1';
+const V = 'tzs-v2';
 const SHELL = [
   './',
   'index.html',

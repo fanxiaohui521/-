@@ -658,7 +658,14 @@
         </div>
         <div style="margin-top:10px;font-size:12.5px;color:var(--sub)" id="syncState">
           ${cfg.token ? syncPill() : '未开启'}
-          ${cfg.gistId ? `<br>Gist ID：<code>${esc(cfg.gistId)}</code>` : ''}
+        </div>
+
+        <div class="f" style="margin-top:14px">同步文件 ID（两台设备必须一致）</div>
+        <input class="i" id="gistId" autocomplete="off" spellcheck="false" placeholder="留空即可，首次同步会自动认领" value="${esc(cfg.gistId || '')}">
+        <div class="hint">
+          两台设备打开这一页，<b>这一行的值必须完全一样</b>，否则各写各的、永远对不上。<br>
+          留空时，首次同步会先去你账号里找已有的同步文件（另一台设备建的那个）并直接接着用；找不到才新建。<br>
+          本机当前：答题 ${S.ans.size} 条 · 标记 ${S.flag.size} 条 · 笔记 ${S.note.size} 条。
         </div>
       </div>
 
@@ -696,6 +703,12 @@
     setActions('');
     bindTop();
 
+    $('#gistId').onchange = e => {
+      const v = (e.target.value || '').trim().replace(/\s+/g, '');
+      S.cfg.gistId = v;
+      saveCfg();
+      toast(v ? '已指定同步文件' : '下次同步将自动认领');
+    };
     $('#theme').onchange = e => { S.cfg.theme = e.target.value; applyTheme(); saveCfg(); };
     $('#size').onchange = e => { S.cfg.size = e.target.value; applyTheme(); saveCfg(); };
     $('#fileInput').onchange = importFile;
@@ -718,7 +731,7 @@
       'Authorization': 'Bearer ' + S.cfg.token,
       'Content-Type': 'application/json'
     };
-    const r = await fetch(API + path, Object.assign({}, opts, { headers: headers }));
+    const r = await fetch(API + path, Object.assign({ cache: 'no-store' }, opts, { headers: headers }));
     if (!r.ok) {
       let msg = '';
       try { msg = (await r.json()).message || ''; } catch (e) { }
@@ -727,8 +740,31 @@
     return r.json();
   }
 
+  /** 账号里可能已有同步用的 Gist（另一台设备建的），先认领，避免两机各建一个互不相通 */
+  async function findExistingGist() {
+    let list = [];
+    try { list = await gh('/gists?per_page=100'); } catch (e) { return ''; }
+    if (!Array.isArray(list)) return '';
+    const cands = [];
+    list.forEach(g => {
+      const names = Object.keys(g.files || {});
+      const hits = names.filter(n => /^tzs-[a-z0-9]+\.json$/.test(n)).length;
+      const ours = hits > 0 || String(g.description || '').indexOf('税务师刷题') >= 0;
+      if (ours) cands.push({ id: g.id, hits: hits, at: Date.parse(g.updated_at || '') || 0 });
+    });
+    if (!cands.length) return '';
+    cands.sort((a, b) => (b.hits - a.hits) || (b.at - a.at));
+    return cands[0].id;
+  }
+
   async function ensureGist() {
     if (S.cfg.gistId) return S.cfg.gistId;
+    const found = await findExistingGist();
+    if (found) {
+      S.cfg.gistId = found;
+      await saveCfg();
+      return found;
+    }
     const g = await gh('/gists', {
       method: 'POST',
       body: JSON.stringify({
@@ -828,6 +864,11 @@
       for (const sub of S.idx.subjects.map(s => s.subject)) {
         const local = exportSub(sub);
         const rem = remoteBySub[sub];
+        const cnt = o => Object.keys(o && o.rec || {}).length + Object.keys(o && o.flag || {}).length + Object.keys(o && o.note || {}).length;
+        if (cnt(local) === 0 && cnt(rem) > 0) {
+          console.warn('本地该科目为空，跳过推送以免覆盖云端', sub);
+          continue;
+        }
         if (!rem || !sameData(local, rem)) {
           files['tzs-' + sub + '.json'] = { content: JSON.stringify(local) };
           pushed++;
@@ -837,7 +878,7 @@
         await gh('/gists/' + id, { method: 'PATCH', body: JSON.stringify({ files: files }) });
       }
       S.lastSync = now();
-      S.syncMsg = `已同步：拉取 ${pulled} 条，上传 ${pushed} 个科目`;
+      S.syncMsg = `已同步（文件 ${String(id).slice(0, 7)}）：拉取 ${pulled} 条，上传 ${pushed} 个科目`;
       await saveCfg();
       if (!silent) toast(S.syncMsg);
     } catch (e) {
